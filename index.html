@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FC Kariyer Simülatörü</title>
+  <style>
+    body{
+      background:#0f1724;
+      color:#fff;
+      font-family:sans-serif;
+      display:flex;
+      justify-content:center;
+      padding:40px;
+    }
+    .card{
+      width:420px;
+      background:#111827;
+      padding:24px;
+      border-radius:12px;
+    }
+    label{
+      font-weight:600;
+      margin-top:8px;
+      display:block;
+      color:#cbd5e1;
+    }
+    select,button{
+      width:100%;
+      padding:12px;
+      margin-top:10px;
+      border-radius:8px;
+      border:none;
+      font-size:15px;
+    }
+    button{
+      background:#2563eb;
+      color:#fff;
+      font-weight:bold;
+      cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>FC Kariyer Simülatörü</h2>
+
+    <label>Lig Seç</label>
+    <select id="league"></select>
+
+    <label>Takım Seç</label>
+    <select id="teamA"></select>
+
+    <label>Rakip Takım Seç</label>
+    <select id="teamB"></select>
+
+    <label>Ev / Deplasman</label>
+    <select id="location">
+      <option value="home">Ev Sahibi</option>
+      <option value="away">Deplasman</option>
+    </select>
+
+    <button id="simulate">Simüle Et</button>
+    <div id="result" style="margin-top:20px;font-size:18px;font-weight:bold"></div>
+  </div>
+
+<script>
+/* ------------------ TAKIM LİSTELERİ ------------------ */
+const data = {
+  "Premier League": ["Arsenal","Aston Villa","Bournemouth","Brentford","Brighton","Chelsea","Crystal Palace","Everton","Fulham","Liverpool","Luton Town","Manchester City","Manchester United","Newcastle United","Nottingham Forest","Sheffield United","Tottenham Hotspur","West Ham United","Wolves","Burnley"],
+  "La Liga": ["Barcelona","Real Madrid","Atletico Madrid","Sevilla","Real Sociedad","Valencia","Villarreal","Real Betis","Athletic Club","Celta Vigo","Granada","Getafe","Mallorca","Rayo Vallecano","Espanyol","Osasuna","Elche","Cadiz","Almeria","Girona"],
+  "Serie A": ["Inter","AC Milan","Juventus","Napoli","Roma","Lazio","Atalanta","Fiorentina","Torino","Sassuolo","Bologna","Empoli","Udinese","Monza","Lecce","Spezia","Genoa","Salernitana","Frosinone","Cremonese"],
+  "Bundesliga": ["Bayern Munich","Borussia Dortmund","RB Leipzig","Bayer Leverkusen","VfL Wolfsburg","Eintracht Frankfurt","Borussia M'gladbach","VfB Stuttgart","FC Koln","Union Berlin","Hoffenheim","Hertha BSC","Mainz","Freiburg","Werder Bremen","Heidenheim","St Pauli","Schalke 04"],
+  "Ligue 1": ["Paris Saint-Germain","Marseille","Monaco","Lille","Lyon","Nice","Rennes","Lens","Montpellier","Nantes","Toulouse","Brest","Strasbourg","Reims","Metz","Angers","Clermont","Ajaccio"],
+  "Süper Lig": ["Galatasaray","Fenerbahçe","Beşiktaş","Trabzonspor","Başakşehir","Göztepe","Kasımpaşa","Kayserispor","Sivasspor","Antalyaspor","Gaziantep FK","Gençlerbirliği","Hatayspor","Ankaragücü","Rizespor","Giresunspor","Konyaspor","Alanyaspor","İstanbulspor","Samsunspor"]
+};
+
+/* ------------------ TAKIM GÜÇLERİ ------------------ */
+const strengths = {
+  "Premier League":{"Arsenal":85,"Aston Villa":79,"Bournemouth":74,"Brentford":75,"Brighton":77,"Chelsea":82,"Crystal Palace":75,"Everton":74,"Fulham":75,"Liverpool":86,"Luton Town":70,"Manchester City":91,"Manchester United":82,"Newcastle United":81,"Nottingham Forest":73,"Sheffield United":70,"Tottenham Hotspur":83,"West Ham United":79,"Wolves":75,"Burnley":72},
+
+  "La Liga":{"Barcelona":88,"Real Madrid":92,"Atletico Madrid":86,"Sevilla":78,"Real Sociedad":82,"Valencia":76,"Villarreal":80,"Real Betis":79,"Athletic Club":80,"Celta Vigo":75,"Granada":72,"Getafe":74,"Mallorca":73,"Rayo Vallecano":74,"Espanyol":72,"Osasuna":75,"Elche":70,"Cadiz":72,"Almeria":71,"Girona":82},
+
+  "Serie A":{"Inter":86,"AC Milan":84,"Juventus":85,"Napoli":84,"Roma":81,"Lazio":80,"Atalanta":82,"Fiorentina":79,"Torino":75,"Sassuolo":74,"Bologna":78,"Empoli":71,"Udinese":73,"Monza":74,"Lecce":71,"Spezia":70,"Genoa":73,"Salernitana":70,"Frosinone":69,"Cremonese":70},
+
+  "Bundesliga":{"Bayern Munich":90,"Borussia Dortmund":84,"RB Leipzig":83,"Bayer Leverkusen":87,"VfL Wolfsburg":77,"Eintracht Frankfurt":79,"Borussia M'gladbach":76,"VfB Stuttgart":81,"FC Koln":74,"Union Berlin":77,"Hoffenheim":76,"Hertha BSC":72,"Mainz":74,"Freiburg":80,"Werder Bremen":74,"Heidenheim":71,"St Pauli":72,"Schalke 04":73},
+
+  "Ligue 1":{"Paris Saint-Germain":89,"Marseille":80,"Monaco":83,"Lille":82,"Lyon":78,"Nice":80,"Rennes":80,"Lens":82,"Montpellier":75,"Nantes":74,"Toulouse":75,"Brest":77,"Strasbourg":74,"Reims":76,"Metz":71,"Angers":70,"Clermont":72,"Ajaccio":69},
+
+  "Süper Lig":{"Galatasaray":82,"Fenerbahçe":82,"Beşiktaş":79,"Trabzonspor":77,"Başakşehir":75,"Göztepe":72,"Kasımpaşa":71,"Kayserispor":74,"Sivasspor":72,"Antalyaspor":72,"Gaziantep FK":71,"Gençlerbirliği":69,"Hatayspor":70,"Ankaragücü":71,"Rizespor":70,"Giresunspor":69,"Konyaspor":73,"Alanyaspor":74,"İstanbulspor":68,"Samsunspor":70}
+};
+
+/* ------------------ LİG – TAKIM SEÇİMİ ------------------ */
+const leagueSelect=document.getElementById('league');
+const teamA=document.getElementById('teamA');
+const teamB=document.getElementById('teamB');
+const locationSel=document.getElementById('location');
+
+Object.keys(data).forEach(l=>{
+  let o=document.createElement('option');
+  o.value=l;
+  o.textContent=l;
+  leagueSelect.appendChild(o);
+});
+
+leagueSelect.addEventListener('change',()=>{
+  let l=leagueSelect.value;
+  teamA.innerHTML='<option value="">Takım seç...</option>';
+  teamB.innerHTML='<option value="">Rakip seç...</option>';
+  if(!l) return;
+  data[l].forEach(t=>{
+    let a=document.createElement('option');a.value=t;a.textContent=t;teamA.appendChild(a);
+    let b=document.createElement('option');b.value=t;b.textContent=t;teamB.appendChild(b);
+  });
+});
+
+/* ------------------ MAÇ SİMÜLASYONU ------------------ */
+function simulateMatch(a,b){
+  let league=leagueSelect.value;
+  let ratingA=strengths[league][a];
+  let ratingB=strengths[league][b];
+
+  // EV SAHİBİ AVANTAJI 1.10
+  if(locationSel.value==="home") ratingA*=1.10;
+  else ratingB*=1.10;
+
+  // NORMAL GOLLÜ MAÇ
+  let gA=Math.round((Math.random()*ratingA)/40);
+  let gB=Math.round((Math.random()*ratingB)/45);
+
+  // %1 BOL GOLLÜ
+  if(Math.random()<0.01){
+    gA+=Math.floor(Math.random()*3)+2;
+    gB+=Math.floor(Math.random()*3)+2;
+  }
+
+  // %0.15 ÇILGIN MAÇ (4–4, 5–5)
+  if(Math.random()<0.0015){
+    gA=Math.floor(Math.random()*4)+4;
+    gB=Math.floor(Math.random()*4)+4;
+  }
+
+  return `${a} ${gA} - ${gB} ${b}`;
+}
+
+/* ------------------ BUTON ------------------ */
+document.getElementById("simulate").addEventListener("click",()=>{
+  let a = teamA.value;
+  let b = teamB.value;
+
+  if(a==="" || b==="") {
+    document.getElementById("result").innerHTML="Takımları seç!";
+    return;
+  }
+  if(a===b){
+    document.getElementById("result").innerHTML="Aynı takımlar oynayamaz!";
+    return;
+  }
+
+  document.getElementById("result").innerHTML = simulateMatch(a,b);
+});
+</script>
+
+</body>
+</html>
